@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pidgin-llm-tools — Pidgin · Hausa · Yoruba · Igbo</title>
+<style>
+  :root {
+    --bg: #101418; --card: #1a2129; --border: #2b3644; --text: #e8eef4;
+    --muted: #9db0c3; --accent: #2fbf71; --ai: #3d8bfd; --offline: #e0a100;
+    --danger: #e05252;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  }
+  header h1 { font-size: 20px; margin: 0; }
+  header .sub { color: var(--muted); font-size: 13px; width: 100%; }
+  .badge {
+    display: inline-block; padding: 2px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; border: 1px solid var(--border);
+  }
+  .badge.ai { background: var(--ai); color: #fff; border-color: var(--ai); }
+  .badge.offline { background: var(--offline); color: #1a1400; border-color: var(--offline); }
+  main { max-width: 880px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; }
+  section {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px;
+  }
+  section h2 { margin: 0 0 12px; font-size: 16px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  select, textarea, button {
+    background: #0d1117; color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px; font-size: 15px;
+  }
+  select { flex: 1; min-width: 140px; }
+  textarea { width: 100%; min-height: 90px; resize: vertical; margin-top: 10px; }
+  button { cursor: pointer; font-weight: 600; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #06130b; }
+  button:disabled { opacity: .5; cursor: default; }
+  #result {
+    margin-top: 12px; padding: 12px; border: 1px solid var(--border);
+    border-radius: 8px; min-height: 52px; white-space: pre-wrap; word-break: break-word;
+  }
+  #result .note { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  #error { color: var(--danger); margin-top: 10px; font-size: 14px; min-height: 18px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: #222d3a; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; padding: 0 20px 24px; }
+  .cat { color: var(--muted); font-size: 12px; text-transform: capitalize; }
+</style>
+</head>
+<body>
+<header>
+  <h1>pidgin-llm-tools</h1>
+  <span id="modeBadge" class="badge">checking…</span>
+  <div class="sub">Translation, phrasebook and text-to-speech for Nigerian Pidgin, Hausa, Yoruba and Igbo. Runs locally — no account needed.</div>
+</header>
+
+<main>
+  <section>
+    <h2>Translate</h2>
+    <div class="row">
+      <select id="sourceLang" aria-label="Source language"></select>
+      <button id="swapBtn" type="button" title="Swap languages">⇄</button>
+      <select id="targetLang" aria-label="Target language"></select>
+    </div>
+    <textarea id="inputText" placeholder="Type text to translate… (offline mode matches bundled phrases, e.g. “Thank you”)" maxlength="2000"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button id="translateBtn" class="primary" type="button">Translate</button>
+      <button id="speakBtn" type="button" disabled>🔊 Speak result</button>
+      <span id="engineBadge" class="badge" style="display:none"></span>
+    </div>
+    <div id="result">Your translation will appear here.</div>
+    <div id="error" role="alert"></div>
+  </section>
+
+  <section>
+    <h2>Phrasebook (offline)</h2>
+    <div class="row">
+      <select id="bookLang" aria-label="Phrasebook language"></select>
+      <select id="bookCat" aria-label="Phrasebook category">
+        <option value="all">All categories</option>
+        <option value="greetings">Greetings</option>
+        <option value="market">Market</option>
+        <option value="transport">Transport</option>
+        <option value="emergencies">Emergencies</option>
+        <option value="numbers">Numbers</option>
+      </select>
+    </div>
+    <table>
+      <thead><tr><th>English</th><th id="bookLangName">Translation</th><th>Category</th></tr></thead>
+      <tbody id="bookBody"></tbody>
+    </table>
+    <div class="note" style="color:var(--muted);font-size:13px;margin-top:10px">
+      Tap any phrase to load it into the translator. Phrasebooks are community-editable JSON files in the <code>phrasebook/</code> folder.
+    </div>
+  </section>
+</main>
+
+<footer>
+  Offline mode matches bundled phrases only. AI mode needs your own provider key in <code>.env</code> — translation quality varies by language and provider; verify important translations with a native speaker.
+</footer>
+
+<script>
+"use strict";
+const LANGUAGES = {
+  english: "English",
+  pidgin: "Nigerian Pidgin",
+  hausa: "Hausa",
+  yoruba: "Yoruba",
+  igbo: "Igbo",
+};
+const BOOK_LANGS = ["pidgin", "hausa", "yoruba", "igbo"];
+
+const $ = (id) => document.getElementById(id);
+const sourceSel = $("sourceLang"), targetSel = $("targetLang"),
+      bookSel = $("bookLang"), catSel = $("bookCat"),
+      input = $("inputText"), result = $("result"), errorBox = $("error"),
+      engineBadge = $("engineBadge"), speakBtn = $("speakBtn");
+
+function fillSelect(sel, langs, selected) {
+  sel.innerHTML = "";
+  for (const code of langs) {
+    const opt = document.createElement("option");
+    opt.value = code;
+    opt.textContent = LANGUAGES[code];
+    if (code === selected) opt.selected = true;
+    sel.appendChild(opt);
+  }
+}
+fillSelect(sourceSel, Object.keys(LANGUAGES), "english");
+fillSelect(targetSel, Object.keys(LANGUAGES), "pidgin");
+fillSelect(bookSel, BOOK_LANGS, "pidgin");
+
+let lastTranslation = "";
+let lastTarget = "pidgin";
+
+async function refreshMode() {
+  try {
+    const r = await fetch("/healthz");
+    const d = await r.json();
+    const badge = $("modeBadge");
+    if (d.ai_configured) {
+      badge.textContent = "AI provider configured";
+      badge.className = "badge ai";
+    } else {
+      badge.textContent = "Offline phrasebook mode (no API key)";
+      badge.className = "badge offline";
+    }
+  } catch (e) {
+    $("modeBadge").textContent = "server unreachable";
+  }
+}
+
+async function translate() {
+  errorBox.textContent = "";
+  const source = sourceSel.value, target = targetSel.value;
+  const text = input.value.trim();
+  if (!text) { errorBox.textContent = "Type some text first."; return; }
+  if (source === target) { errorBox.textContent = "Pick two different languages."; return; }
+  $("translateBtn").disabled = true;
+  try {
+    const r = await fetch("/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source, target, text }),
+    });
+    const d = await r.json();
+    if (!r.ok) { errorBox.textContent = d.error || ("Error " + r.status); return; }
+    const isAI = d.source_engine === "ai";
+    engineBadge.style.display = "inline-block";
+    engineBadge.textContent = isAI ? "AI" : "Phrasebook (offline)";
+    engineBadge.className = "badge " + (isAI ? "ai" : "offline");
+    if (d.translation) {
+      lastTranslation = d.translation;
+      lastTarget = target;
+      speakBtn.disabled = false;
+      result.textContent = d.translation;
+    } else {
+      lastTranslation = "";
+      speakBtn.disabled = true;
+      result.textContent = "No translation found.";
+    }
+    if (d.note) {
+      const note = document.createElement("div");
+      note.className = "note";
+      note.textContent = d.note;
+      result.appendChild(note);
+    }
+  } catch (e) {
+    errorBox.textContent = "Could not reach the local server.";
+  } finally {
+    $("translateBtn").disabled = false;
+  }
+}
+
+async function speak() {
+  if (!lastTranslation) return;
+  errorBox.textContent = "";
+  speakBtn.disabled = true;
+  try {
+    const r = await fetch("/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lang: lastTarget, text: lastTranslation }),
+    });
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      errorBox.textContent = d.error || ("TTS error " + r.status);
+      return;
+    }
+    const blob = await r.blob();
+    const audio = new Audio(URL.createObjectURL(blob));
+    await audio.play();
+  } catch (e) {
+    errorBox.textContent = "Could not reach the local server.";
+  } finally {
+    speakBtn.disabled = false;
+  }
+}
+
+async function loadPhrasebook() {
+  const lang = bookSel.value;
+  $("bookLangName").textContent = LANGUAGES[lang];
+  const body = $("bookBody");
+  body.innerHTML = "";
+  try {
+    const r = await fetch("/phrasebook?lang=" + encodeURIComponent(lang));
+    const d = await r.json();
+    if (!r.ok) { errorBox.textContent = d.error || "Could not load phrasebook."; return; }
+    const wanted = catSel.value;
+    for (const [cat, entries] of Object.entries(d.categories || {})) {
+      if (wanted !== "all" && wanted !== cat) continue;
+      for (const e of entries) {
+        const tr = document.createElement("tr");
+        const tdEn = document.createElement("td"); tdEn.textContent = e.english;
+        const tdTr = document.createElement("td"); tdTr.textContent = e.translation;
+        const tdCat = document.createElement("td"); tdCat.textContent = cat; tdCat.className = "cat";
+        tr.append(tdEn, tdTr, tdCat);
+        tr.title = "Tap to translate";
+        tr.addEventListener("click", () => {
+          sourceSel.value = "english";
+          targetSel.value = lang;
+          input.value = e.english;
+          translate();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        body.appendChild(tr);
+      }
+    }
+  } catch (e) {
+    errorBox.textContent = "Could not load the phrasebook.";
+  }
+}
+
+$("translateBtn").addEventListener("click", translate);
+speakBtn.addEventListener("click", speak);
+$("swapBtn").addEventListener("click", () => {
+  const t = sourceSel.value;
+  sourceSel.value = targetSel.value;
+  targetSel.value = t;
+});
+bookSel.addEventListener("change", loadPhrasebook);
+catSel.addEventListener("change", loadPhrasebook);
+input.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") translate();
+});
+
+refreshMode();
+loadPhrasebook();
+</script>
+</body>
+</html>

@@ -7,6 +7,9 @@ It runs on your own machine (localhost), needs **no account and no API key**
 to be useful, and is written in pure Python standard library — nothing to
 `pip install`.
 
+**Live demo:** <https://pidgin-llm-tools.100kelick.workers.dev> — try it in
+your browser, no install needed (phrasebook mode; see "Hosted demo" below).
+
 - **Offline phrasebook** — 46 everyday phrases per language (greetings,
   market, transport, emergencies, numbers), stored as simple JSON files you
   can edit and contribute to.
@@ -19,6 +22,15 @@ to be useful, and is written in pure Python standard library — nothing to
 - **Single-page web UI** — translator with language pickers, a clear badge
   showing whether an answer came from **AI** or the **offline phrasebook**,
   and a phrasebook browser.
+
+## Hosted demo
+
+A hosted demo runs at <https://pidgin-llm-tools.100kelick.workers.dev>
+(Cloudflare Workers). It serves the same web UI and phrasebook data as this
+repo, but it is **phrasebook-only**: there is no AI provider key on the
+demo, so `/translate` always answers from the offline phrasebook (labelled
+`phrasebook (offline)`) and `/tts` returns an honest `501`. For AI
+translation and text-to-speech, self-host with your own key (see below).
 
 ## Quick start
 

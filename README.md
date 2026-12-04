@@ -7,8 +7,9 @@ It runs on your own machine (localhost), needs **no account and no API key**
 to be useful, and is written in pure Python standard library — nothing to
 `pip install`.
 
-**Live demo:** <https://pidgin-llm-tools.100kelick.workers.dev> — try it in
-your browser, no install needed (phrasebook mode; see "Hosted demo" below).
+**Live service:** <https://pidgin-llm-tools.100kelick.workers.dev> — use it in
+your browser, no install needed (phrasebook first, AI for the rest; see
+"Live service" below).
 
 - **Offline phrasebook** — 46 everyday phrases per language (greetings,
   market, transport, emergencies, numbers), stored as simple JSON files you
@@ -23,14 +24,19 @@ your browser, no install needed (phrasebook mode; see "Hosted demo" below).
   showing whether an answer came from **AI** or the **offline phrasebook**,
   and a phrasebook browser.
 
-## Hosted demo
+## Live service
 
-A hosted demo runs at <https://pidgin-llm-tools.100kelick.workers.dev>
+The live service runs at <https://pidgin-llm-tools.100kelick.workers.dev>
 (Cloudflare Workers). It serves the same web UI and phrasebook data as this
-repo, but it is **phrasebook-only**: there is no AI provider key on the
-demo, so `/translate` always answers from the offline phrasebook (labelled
-`phrasebook (offline)`) and `/tts` returns an honest `501`. For AI
-translation and text-to-speech, self-host with your own key (see below).
+repo, plus real AI translation via **Cloudflare Workers AI**
+(`@cf/meta/llama-3.3-70b-instruct-fp8-fast`): phrasebook exact matches
+answer first (labelled `phrasebook (offline)`), everything else is
+translated by the AI (labelled `ai (Workers AI)`). Text-to-speech works
+for English (`@cf/deepgram/aura-2-en`); other languages return an honest
+`501`. AI quality varies by language — verify important translations with
+a native speaker. The service runs on Cloudflare's free tier, so heavy use
+may rate-limit. Self-hosting (below) lets you bring your own provider key
+instead.
 
 ## Quick start
 

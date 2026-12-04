@@ -22,7 +22,7 @@ to be useful, and is written in pure Python standard library — nothing to
 
 ## Quick start
 
-### Bash (Linux / macOS)
+### Linux (bash)
 
 ```bash
 git clone https://github.com/k3lick/pidgin-llm-tools.git
@@ -31,6 +31,17 @@ bash install.sh
 ```
 
 Then open <http://127.0.0.1:8000>. Stop it with `bash stop.sh`.
+
+### macOS
+
+```bash
+git clone https://github.com/k3lick/pidgin-llm-tools.git
+cd pidgin-llm-tools
+bash install.sh
+```
+
+Then open <http://127.0.0.1:8000>. Stop it with `bash stop.sh`.
+Needs `python3` (if missing: `xcode-select --install` or `brew install python`).
 
 ### Termux (Android)
 
